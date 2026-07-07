@@ -1,0 +1,198 @@
+/*
+ * Copyright 2008-present, David Karnok & Contributors
+ * The file is part of the Open Imperium Galactica project.
+ *
+ * The code should be distributed under the LGPL license.
+ * See http://www.gnu.org/licenses/lgpl.html for details.
+ */
+/*
+
+ *              weupnp - Trivial upnp java library
+
+ *
+ * Copyright (C) 2008 Alessandro Bahgat Shehata, Daniele Castagna
+ *
+ * This library is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU Lesser General Public
+ * License as published by the Free Software Foundation; either
+ * version 2.1 of the License, or (at your option) any later version.
+ *
+ * This library is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this library; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
+ *
+ * Alessandro Bahgat Shehata - ale dot bahgat at gmail dot com
+ * Daniele Castagna - daniele dot castagna at gmail dot com
+ *
+ */
+package hu.openig.net;
+
+/**
+ * A <tt>PortMappingEntry</tt> is the class used to represent port mappings on
+ * the GatewayDevice.
+ *
+ * A port mapping on the GatewayDevice will allow all packets directed to port
+ * <tt>externalPort</tt> of the external IP address of the GatewayDevice
+ * using the specified <tt>protocol</tt> to be redirected to port
+ * <tt>internalPort</tt> of <tt>internalClient</tt>.
+ *
+ * @see UPnPGatewayDevice
+ * @see hu.openig.net.UPnPGatewayDevice#getExternalIPAddress()
+ */
+public class UPnPPortMappingEntry {
+
+    /**
+     * The internal port.
+     */
+    private int internalPort;
+    /**
+     * The external port of the mapping (the one on the GatewayDevice).
+     */
+    private int externalPort;
+    /**
+     * The remote host this mapping is associated with.
+     */
+    private String remoteHost;
+    /**
+     * The internal host this mapping is associated with.
+     */
+    private String internalClient;
+    /**
+     * The protocol associated with this mapping (i.e. <tt>TCP</tt> or
+     * <tt>UDP</tt>).
+     */
+    private String protocol;
+    /**
+     * A flag that tells whether the mapping is enabled or not
+     * (<tt>"1"</tt> for enabled, <tt>"0"</tt> for disabled).
+     */
+    private String enabled;
+    /**
+     * A human readable description of the port mapping (used for display
+     * purposes).
+     */
+    private String portMappingDescription;
+
+    /**
+     * Creates a new PortMappingEntry.
+     */
+    public UPnPPortMappingEntry() {
+    }
+
+    /**
+     * Gets the internal port for this mapping.
+     * @return the {@code #internalPort}
+     */
+    public int getInternalPort() {
+        return internalPort;
+    }
+
+    /**
+     * Sets the {@code #internalPort}.
+     * @param internalPort the port to use
+     */
+    public void setInternalPort(int internalPort) {
+        this.internalPort = internalPort;
+    }
+
+    /**
+     * Gets the external (remote) port for this mapping.
+     * @return the {@code #externalPort}
+     */
+    public int getExternalPort() {
+        return externalPort;
+    }
+
+    /**
+     * Sets the {@code #externalPort}.
+     * @param externalPort the port to use
+     */
+    public void setExternalPort(int externalPort) {
+        this.externalPort = externalPort;
+    }
+
+    /**
+     * Gets the remote host this mapping is associated with.
+     * @return the {@code #remoteHost}
+     */
+    public String getRemoteHost() {
+        return remoteHost;
+    }
+
+    /**
+     * Sets the {@code #remoteHost}.
+     * @param remoteHost the host to set
+     */
+    public void setRemoteHost(String remoteHost) {
+        this.remoteHost = remoteHost;
+    }
+
+    /**
+     * Gets the internal host this mapping is associated with.
+     * @return the {@code UPnPPortMappingEntry#internalClient}
+     */
+    public String getInternalClient() {
+        return internalClient;
+    }
+
+    /**
+     * Sets the {@code #internalClient}.
+     * @param internalClient the client to set
+     */
+    public void setInternalClient(String internalClient) {
+        this.internalClient = internalClient;
+    }
+
+    /**
+     * Gets the protocol associated with this mapping.
+     * @return {@code #protocol}
+     */
+    public String getProtocol() {
+        return protocol;
+    }
+
+    /**
+     * Sets the {@code #protocol} associated with this mapping.
+     * @param protocol one of <tt>TCP</tt> or <tt>UDP</tt>
+     */
+    public void setProtocol(String protocol) {
+        this.protocol = protocol;
+    }
+
+    /**
+     * Gets the enabled flag (<tt>"1"</tt> if enabled, <tt>"0"</tt> otherwise).
+     * @return {@code #enabled}
+     */
+    public String getEnabled() {
+        return enabled;
+    }
+
+    /**
+     * Sets the {@code #enabled} flag.
+     * @param enabled <tt>"1"</tt> for enabled, <tt>"0"</tt> for disabled
+     */
+    public void setEnabled(String enabled) {
+        this.enabled = enabled;
+    }
+
+    /**
+     * Gets the port mapping description.
+     * @return {@code #portMappingDescription}
+     */
+    public String getPortMappingDescription() {
+        return portMappingDescription;
+    }
+
+    /**
+     * Sets the {@code #portMappingDescription}.
+     * @param portMappingDescription the description to set
+     */
+    public void setPortMappingDescription(String portMappingDescription) {
+        this.portMappingDescription = portMappingDescription;
+    }
+}

@@ -1,0 +1,23 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<advanced-economy>
+  <multiplier-profile id='power-like' beyond='continue-delta'>
+    <level index='0' value='1.0'/>
+    <level index='1' value='1.5'/>
+    <level index='2' value='2.0'/>
+    <level index='3' value='2.5'/>
+    <level index='4' value='3.0'/>
+  </multiplier-profile>
+
+  <defaults>
+    <construction-material build-cost='5'/>
+  </defaults>
+
+  <building id='ColonyHub' surface-scale-upgrades='true'>
+    <construction-material
+      production-per-day='10'
+      storage='1000'
+      multiplier-profile='power-like'
+      build-cost='0'
+      upgrade-credit-cost='1000'/>
+  </building>
+</advanced-economy>
