@@ -21,7 +21,8 @@ Current scope: advanced-economy prototype, construction material and ColonyHub-d
   - PowerShell: `javac --% --release 8 -encoding UTF-8 -d bin @sources.txt`
   - Other shells: `javac --release 8 -encoding UTF-8 -d bin @sources.txt`
   - Use `--release 8` because `java` on this machine currently resolves to Java 8, while `javac` resolves to JDK 25.
-  - Start after compile: `java -Xmx1024M -cp "bin;." hu.openig.Startup -memonce -de`
+  - Start after compile: `java -Xmx1024M -cp ".;bin" hu.openig.Startup -memonce -de`
+  - Keep `.` before `bin` so edited runtime resources under `data/` win over stale generated copies under ignored `bin/data/`.
 - This local folder is a Git repository. Current base commit observed: `e64d671 Add advanced economy prototype`.
 
 ## Planet Data

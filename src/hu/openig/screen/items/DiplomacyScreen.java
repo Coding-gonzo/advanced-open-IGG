@@ -22,6 +22,7 @@ import hu.openig.model.DiplomaticOffer;
 import hu.openig.model.DiplomaticRelation;
 import hu.openig.model.Fleet;
 import hu.openig.model.FleetKnowledge;
+import hu.openig.model.FleetTask;
 import hu.openig.model.InventoryItem;
 import hu.openig.model.ModelUtils;
 import hu.openig.model.NegotiateType;
@@ -1427,21 +1428,70 @@ public class DiplomacyScreen extends WalkableScreen {
      */
     protected void alienSurrender() {
         // take over planets
-        for (Planet p : U.newArrayList(other.ownPlanets())) {
+        for (Planet p : surrenderedPlanets()) {
             p.takeover(player());
         }
-        // FIXME keep their fleets as own?
-        for (Fleet f : other.ownFleets()) {
-
-            world().removeFleet(f);
-            Fleet f0 = new Fleet(f.id, player());
-            for (InventoryItem ii : f.inventory.iterable()) {
-                InventoryItem ii0 = new InventoryItem(ii.id, player(), ii.type);
-                ii0.assign(ii);
-                f0.inventory.add(ii0);
-            }
-            player().fleets.put(f0, FleetKnowledge.FULL);
+        for (Fleet f : surrenderedFleets()) {
+            transferSurrenderedFleet(f);
         }
+    }
+    /**
+     * Collect surrendered planets from the authoritative world map.
+     * @return the surrendered planets
+     */
+    List<Planet> surrenderedPlanets() {
+        List<Planet> result = new ArrayList<>();
+        for (Planet p : world().planets.values()) {
+            if (p.owner == other) {
+                result.add(p);
+            }
+        }
+        return result;
+    }
+    /**
+     * Collect surrendered fleets from the authoritative world map.
+     * @return the surrendered fleets
+     */
+    List<Fleet> surrenderedFleets() {
+        List<Fleet> result = new ArrayList<>();
+        for (Fleet f : world().fleets.values()) {
+            if (f.owner == other) {
+                result.add(f);
+            }
+        }
+        return result;
+    }
+    /**
+     * Transfer a surrendered fleet to the player and clear its previous orders.
+     * @param f the surrendered fleet
+     */
+    void transferSurrenderedFleet(Fleet f) {
+        int id = f.id;
+        double x = f.x;
+        double y = f.y;
+        String name = f.name();
+        int formation = f.formation;
+        boolean refillOnce = f.refillOnce;
+        Planet arrivedAt = f.arrivedAt;
+        List<InventoryItem> items = U.newArrayList(f.inventory.iterable());
+
+        world().removeFleet(f);
+
+        Fleet f0 = new Fleet(id, player());
+        f0.x = x;
+        f0.y = y;
+        f0.name(name);
+        f0.formation = formation;
+        f0.refillOnce = refillOnce;
+        f0.arrivedAt = arrivedAt;
+        f0.task = FleetTask.IDLE;
+
+        for (InventoryItem ii : items) {
+            InventoryItem ii0 = new InventoryItem(ii.id, player(), ii.type);
+            ii0.assign(ii);
+            f0.inventory.add(ii0);
+        }
+        player().fleets.put(f0, FleetKnowledge.FULL);
     }
     /**
      * Setup the text labels.

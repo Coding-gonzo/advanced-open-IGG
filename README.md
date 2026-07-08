@@ -24,6 +24,8 @@ The original upstream README is preserved in `README_old.md`.
 - ColonyHub upgrades can increase a planet's buildable surface scale.
 - Planet surface scale is saved and loaded per planet through `surface-scale`.
 - Save/load reconstructs the base surface first, then applies the saved scale before buildings are loaded.
+- Diplomacy surrender now transfers remaining AI planets and fleets from the authoritative world state.
+- Free Nations alliance offer text no longer describes surrender; true asset transfer remains exclusive to surrender offers.
 
 ## Requirements
 
@@ -59,15 +61,20 @@ javac --release 8 -encoding UTF-8 -d bin @sources.txt
 After compiling:
 
 ```powershell
-java -Xmx1024M -cp "bin;." hu.openig.Startup -memonce -de
+java -Xmx1024M -cp ".;bin" hu.openig.Startup -memonce -de
 ```
 
 Useful variants:
 
 ```powershell
-java -Xmx1024M -cp "bin;." hu.openig.Startup
-java -Xmx1024M -cp "bin;." hu.openig.Startup -memonce -en
+java -Xmx1024M -cp ".;bin" hu.openig.Startup
+java -Xmx1024M -cp ".;bin" hu.openig.Startup -memonce -en
 ```
+
+Classpath note:
+
+- Keep `.` before `bin` so runtime resources under `data/` are loaded from the working tree before any stale generated copy under `bin/data/`.
+- `bin/` is build output and is intentionally ignored by Git.
 
 ## Development Rules
 

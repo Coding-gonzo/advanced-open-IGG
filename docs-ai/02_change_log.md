@@ -1,5 +1,56 @@
 # Change Log
 
+## 2026-07-09 - Surrender Ownership Transfer Fix
+
+Goal:
+- Make AI surrender reliably transfer all remaining planets and fleets to the player.
+- Avoid relying on incomplete player knowledge maps when resolving a surrendered empire.
+
+Files changed:
+- `src/hu/openig/screen/items/DiplomacyScreen.java`
+- `docs-ai/08_diplomacy_code_analysis.md`
+- `docs-ai/02_change_log.md`
+
+Behavior before:
+- Diplomacy surrender used `other.ownPlanets()` and `other.ownFleets()`.
+- If those knowledge-backed lists were incomplete or stale, a surrender could display without transferring all real owned assets.
+- Converted fleets lost most fleet state implicitly and the intended behavior was marked as unresolved.
+
+Behavior after:
+- Surrender collects planets and fleets from the authoritative `world.planets` and `world.fleets` maps by owner.
+- All surrendered planets are taken over by the player.
+- Surrendered fleets keep inventory, position, name, formation and arrival planet, then become player fleets with `IDLE` task and no old attack orders.
+
+Verification:
+- `javac --% --release 8 -encoding UTF-8 -d bin @sources.txt`
+
+Risk:
+- low to medium; fleet transfer deliberately drops previous orders so surrendered fleets cannot continue hostile actions.
+
+## 2026-07-08 - Diplomacy Code Analysis
+
+Goal:
+- Analyze the current diplomacy implementation for future AI/reasoning work.
+- Document how relations, offers, AI decisions, contact cooldowns, war state, save/load and UI-applied effects interact.
+
+Files changed:
+- `docs-ai/08_diplomacy_code_analysis.md`
+- `docs-ai/02_change_log.md`
+
+Behavior before:
+- Diplomacy behavior was only available from the Java source and campaign data.
+
+Behavior after:
+- A separate diplomacy analysis document summarizes the implementation and key extension points.
+- No gameplay code changed.
+
+Open questions:
+- `DiplomacyScreen.doMoney()` appears to contain an inverted money-transfer check and should be reviewed before extending money diplomacy.
+- A future reasoning agent needs a clear decision whether to replace only `AI.diplomacy()` or also move UI-side effects out of `DiplomacyScreen`.
+
+Risk:
+- low
+
 ## 2026-07-07 - AI Documentation Bootstrap
 
 Goal:
@@ -160,6 +211,35 @@ Verification:
 Risk:
 - low
 
+## 2026-07-09 - Free Nations Alliance Text Fix
+
+Goal:
+- Fix misleading Free Nations diplomatic offer text that described surrender while the offer type was `ALLIANCE`.
+
+Files changed:
+- `README.md`
+- `docs-ai/01_code_map.md`
+- `data/de/labels.xml`
+- `data/en/labels.xml`
+- `docs-ai/08_diplomacy_code_analysis.md`
+- `docs-ai/02_change_log.md`
+
+Behavior before:
+- `diplomacy.FreeNations.ALLIANCE.77` and `.78` said the Free Nations surrender/capitulate.
+- Accepting the offer did not transfer planets or fleets because the technical offer type was `ALLIANCE`, not `SURRENDER`.
+
+Behavior after:
+- The affected German and English texts now describe an alliance offer.
+- Real surrender behavior remains bound to `CallType.SURRENDER`.
+- The README and code map now document starting with `.;bin`, so source resources under `data/` are preferred over ignored build-output copies under `bin/data/`.
+- The local ignored runtime copies under `bin/data` were updated in this workspace so the already documented old start command no longer shows stale text here.
+
+Verification:
+- `javac --% --release 8 -encoding UTF-8 -d bin @sources.txt`
+
+Risk:
+- low
+
 ## 2026-07-08 - Project README Refresh
 
 Goal:
@@ -183,6 +263,30 @@ Behavior after:
 
 Verification:
 - `javac --% --release 8 -encoding UTF-8 -d bin @sources.txt`
+
+Risk:
+- low
+
+## 2026-07-08 - Colony AI Modes Analysis
+
+Goal:
+- Document how colony auto-management modes decide priorities, construction, upgrades, repairs and related actions.
+- Provide a standalone reference for external reasoning/review.
+
+Files changed:
+- `docs-ai/07_colony_ai_modes_analysis.md`
+- `docs-ai/02_change_log.md`
+
+Behavior before:
+- Colony AI/autobuild behavior was only available by reading `AutoBuilder`, `AIUser`, `ColonyPlanner`, `EconomyPlanner`, `StaticDefensePlanner` and `Planner`.
+
+Behavior after:
+- A dedicated Markdown analysis explains simple AutoBuild modes and the broader `AI` planner stack.
+- The document calls out current interactions with local `constructionMaterial`.
+
+Open questions:
+- Whether future advanced-economy AI should extend simple AutoBuild modes first or add a dedicated resource-aware planner.
+- Whether broad `AI` mode side effects are desirable for player-selected colony management.
 
 Risk:
 - low
