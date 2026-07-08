@@ -23,6 +23,7 @@ Current scope: advanced-economy prototype, construction material and ColonyHub-d
   - Use `--release 8` because `java` on this machine currently resolves to Java 8, while `javac` resolves to JDK 25.
   - Start after compile: `java -Xmx1024M -cp ".;bin" hu.openig.Startup -memonce -de`
   - Keep `.` before `bin` so edited runtime resources under `data/` win over stale generated copies under ignored `bin/data/`.
+  - Resource container priority also lets the working-tree `data/` directory override local `open-ig-upgrade-*.zip` packs.
 - This local folder is a Git repository. Current base commit observed: `e64d671 Add advanced economy prototype`.
 
 ## Planet Data

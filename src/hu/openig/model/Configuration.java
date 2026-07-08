@@ -578,8 +578,8 @@ public class Configuration {
                 }
             }
         }
-        for (String s : upgrades) {
-            result.add(0, s);
+        for (String s : upgrades.descendingSet()) {
+            result.add(s);
         }
 
         return result;

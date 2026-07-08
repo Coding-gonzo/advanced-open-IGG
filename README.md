@@ -75,6 +75,7 @@ Classpath note:
 
 - Keep `.` before `bin` so runtime resources under `data/` are loaded from the working tree before any stale generated copy under `bin/data/`.
 - `bin/` is build output and is intentionally ignored by Git.
+- The resource loader also gives the working-tree `data/` directory priority over local `open-ig-upgrade-*.zip` files. This keeps edited fork data visible during local development even when upstream upgrade packs are present.
 
 ## Development Rules
 

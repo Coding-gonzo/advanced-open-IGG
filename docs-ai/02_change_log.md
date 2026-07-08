@@ -215,23 +215,27 @@ Risk:
 
 Goal:
 - Fix misleading Free Nations diplomatic offer text that described surrender while the offer type was `ALLIANCE`.
+- Ensure local fork data overrides stale upstream upgrade-pack labels during development runs.
 
 Files changed:
 - `README.md`
 - `docs-ai/01_code_map.md`
 - `data/de/labels.xml`
 - `data/en/labels.xml`
+- `src/hu/openig/model/Configuration.java`
 - `docs-ai/08_diplomacy_code_analysis.md`
 - `docs-ai/02_change_log.md`
 
 Behavior before:
 - `diplomacy.FreeNations.ALLIANCE.77` and `.78` said the Free Nations surrender/capitulate.
 - Accepting the offer did not transfer planets or fleets because the technical offer type was `ALLIANCE`, not `SURRENDER`.
+- Local `open-ig-upgrade-*.zip` packs had higher resource priority than the working-tree `data/` directory, so stale labels from ignored ZIP files could still appear after changing `data/de/labels.xml`.
 
 Behavior after:
 - The affected German and English texts now describe an alliance offer.
 - Real surrender behavior remains bound to `CallType.SURRENDER`.
 - The README and code map now document starting with `.;bin`, so source resources under `data/` are preferred over ignored build-output copies under `bin/data/`.
+- Resource container ordering keeps the working-tree `data/` directory ahead of local upgrade ZIPs, while preserving newest-upgrade-wins ordering among the ZIP packs themselves.
 - The local ignored runtime copies under `bin/data` were updated in this workspace so the already documented old start command no longer shows stale text here.
 
 Verification:
