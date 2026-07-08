@@ -4,6 +4,10 @@ Created: 2026-07-07
 
 Scope: first pass for incremental AI-assisted development. No gameplay code was changed.
 
+Updated: 2026-07-08
+
+Current scope: advanced-economy prototype, construction material and ColonyHub-driven surface scaling are present in code.
+
 ## Repository Shape
 
 - Source root: `src/hu/openig`
@@ -13,21 +17,38 @@ Scope: first pass for incremental AI-assisted development. No gameplay code was 
 - Main screen package: `src/hu/openig/screen`
 - Build metadata found: Eclipse `.project` / `.classpath` and IntelliJ `open-ig.iml`
 - No Maven/Gradle/Ant project file found in this snapshot.
-- This local folder is not a Git repository; `git status` fails because `.git` is missing.
+- Command-line compile verified on 2026-07-08 from repository root:
+  - PowerShell: `javac --% --release 8 -encoding UTF-8 -d bin @sources.txt`
+  - Other shells: `javac --release 8 -encoding UTF-8 -d bin @sources.txt`
+  - Use `--release 8` because `java` on this machine currently resolves to Java 8, while `javac` resolves to JDK 25.
+  - Start after compile: `java -Xmx1024M -cp "bin;." hu.openig.Startup -memonce -de`
+- This local folder is a Git repository. Current base commit observed: `e64d671 Add advanced economy prototype`.
 
 ## Planet Data
 
 - `src/hu/openig/model/Planet.java`
   - Main mutable planet entity.
-  - Stores owner, race, population, morale, tax/trade income, inventory and surface buildings.
-  - Important fields include `inventory`, `surface`, `owner`, `race`, `tax`, `allocation`, `autoBuild`.
+  - Stores owner, race, population, morale, tax/trade income, inventory, local advanced-economy resources and surface buildings.
+  - Important fields include `inventory`, `resources`, `surface`, `surfaceScale`, `owner`, `race`, `tax`, `allocation`, `autoBuild`.
   - Important methods:
     - `canBuild(...)` around line 419 checks planet/building eligibility.
     - `build(...)` around lines 889 and 950 starts construction.
     - `placeNewBuilding(...)` around line 923 creates a `Building`, places it and charges credits.
     - `demolish(...)` around line 1226 removes buildings and pays refund.
     - `upgrade(...)` around line 1251 upgrades a building and resets build progress.
+    - `constructionMaterialCapacity()` derives local construction material capacity from completed ColonyHubs.
+    - `constructionMaterialProductionPerDay()` derives local construction material output from operational ColonyHubs.
+    - `consumeConstructionMaterialForProgress(...)` gates non-ColonyHub construction progress by available construction material.
     - `updateStatistics(...)` around line 1553 converts building resources into planet statistics.
+
+- `src/hu/openig/model/EconomicResource.java`
+  - Enum for local advanced-economy resources.
+  - Current resource: `CONSTRUCTION_MATERIAL` with savegame id `constructionMaterial`.
+
+- `src/hu/openig/model/PlanetResourceStore.java`
+  - Per-planet local resource amount store.
+  - Stores `double` amounts by `EconomicResource`.
+  - Supports clamped add, set, get and save iteration.
 
 - `src/hu/openig/model/PlanetSurface.java`
   - Stores map/surface layout, placed buildings and building-map cells.
@@ -70,14 +91,22 @@ Scope: first pass for incremental AI-assisted development. No gameplay code was 
 - `src/hu/openig/model/Buildings.java`
   - Container for buildings by id, type and kind.
 
+- `src/hu/openig/model/AdvancedEconomyModel.java`
+  - Loads additive economy settings from `data/generic/campaign/main/advanced-economy.xml`.
+  - Provides defaults if campaign data is absent.
+  - Current settings include construction material production/storage/build-cost and optional upgrade credit-cost override per building.
+  - Also exposes `surfaceScale(Building)` for model-driven planet surface expansion through ColonyHub upgrades.
+
 - Data:
   - `data/generic/campaign/main/buildings.xml`
+  - `data/generic/campaign/main/advanced-economy.xml`
   - Examples:
     - `ColonyHub` has kind `MainBuilding`.
     - `PhoodFactory` and farm-like buildings provide `food`.
     - `SpaceshipFactory`, `EquipmentFactory`, `WeaponFactory` have kind `Factory`.
     - Science buildings have kind `Science`.
     - `TradersSpaceport`, `MilitarySpaceport`, `TradeCenter` are explicit building ids.
+  - `advanced-economy.xml` currently defines `ColonyHub` construction material behavior and `surface-scale-upgrades='true'`.
 
 ## Building Construction
 
@@ -85,14 +114,34 @@ Scope: first pass for incremental AI-assisted development. No gameplay code was 
 - `Planet.build(String type, String race)` auto-finds a location, checks money and calls `placeNewBuilding(...)`.
 - `Planet.build(String type, String race, int x, int y)` places at explicit coordinates.
 - `placeNewBuilding(...)` immediately subtracts the full credit cost and records statistics.
-- Construction progress is not local-resource based today.
+- Construction progress is now local-resource based for non-ColonyHub buildings:
+  - `Planet.consumeConstructionMaterialForProgress(...)` consumes construction material proportionally to hitpoint progress.
+  - `ColonyHub` construction remains free of construction material so a new colony can bootstrap.
+  - Default non-overridden material cost is `5` constructionMaterial across the full building progress.
 - `src/hu/openig/mechanics/Simulator.java`
   - `progressPlanet(...)` around line 180 advances construction.
-  - For each constructing building, it adds `world.params().constructionSpeed()` to `buildProgress` and hitpoints.
+  - For each constructing building, it asks the planet how much progress is allowed by available construction material.
   - When complete, it calls `planet.owner.ai.onBuildingComplete(...)` and `world.scripting.onBuildingComplete(...)`.
+  - When a completed building has an advanced-economy surface-scale target, it calls `world.expandPlanetSurface(...)`.
   - `Allocator.computeNow(planet)` runs after a building completes.
 - Upgrades:
   - `Planet.upgrade(...)` pays upgrade cost immediately, changes level, and sets build progress/hitpoints to 25% of max.
+  - `Planet.upgradeCost(...)` allows `AdvancedEconomyModel` to override credit upgrade cost.
+
+## Planet Surface Scaling
+
+- `Planet.surfaceScale` stores the current per-planet surface scale. Default is `1`.
+- `AdvancedEconomyModel.surfaceScale(Building)` maps an upgraded `ColonyHub` to scale `upgradeLevel + 1`, clamped to `1..4`.
+- `Simulator.progressPlanet(...)` applies the scale after construction/upgrade completion by calling `World.expandPlanetSurface(...)`.
+- `World.expandPlanetSurface(Planet, int)`:
+  - clamps the requested scale to `1..4`;
+  - starts from the planet type's base `PlanetSurface` variant;
+  - creates a larger surface with `World.scaledSurface(...)`;
+  - re-places existing buildings at their saved coordinates;
+  - copies existing pavement where still valid;
+  - rebuilds roads after buildings are placed.
+- `World.scaledSurface(...)` tiles the base surface similarly to the skirmish surface scaling approach, including base map cells, features and deployment exclusions.
+- Runtime scaling only grows surfaces, but `World.loadState(...)` reconstructs the planet from the saved base surface variant first, then applies the saved scale. Loading a lower-scale save therefore restores the lower scale deterministically.
 
 ## Production
 
@@ -183,9 +232,14 @@ Scope: first pass for incremental AI-assisted development. No gameplay code was 
 - `src/hu/openig/model/World.java`
   - `saveState()` around line 1031 writes the world XML.
   - Saves players, production lines, research, available tech, fleets, player inventory, black market, planets, planet inventory and buildings.
+  - Planet save includes `surface-type`, `surface-variant` and per-planet `surface-scale`.
   - Planet building save includes type, race, location, enabled/repairing, hitpoints, build progress and upgrade level.
+  - Planet local resources are saved as `<resource type='constructionMaterial' amount='...'/>` under each planet.
   - `loadState(...)` around line 1451 restores world XML.
-  - Planet load around line 1789 restores planet attributes, inventory and buildings.
+  - Planet load around line 1789 restores planet attributes, inventory, local resources and buildings.
+  - The saved base surface variant is assigned before applying `surface-scale`, and `surface-scale` is applied before loading buildings so buildings placed on expanded cells can be restored.
+  - `setPlanetSurface(...)` tolerates missing/stale surface metadata and falls back where possible.
+  - Campaign planet load in `processPlanets(...)` also accepts the newer flat attributes `surface-type`, `surface-variant` and `surface-scale`, while still tolerating the older nested `<surface>` element.
   - `parseInventory(...)` around line 2099 restores inventory items.
 - `src/hu/openig/model/PlanetSurface.java`
   - `parseMap(...)`, `setBuildings(...)` and `storeMap(...)` handle surface/building XML for maps and placed buildings.
@@ -227,9 +281,14 @@ Scope: first pass for incremental AI-assisted development. No gameplay code was 
 
 - Construction material:
   - `Planet.build(...)` currently charges credits up front.
-  - `Simulator.progressPlanet(...)` currently advances build progress unconditionally.
-  - Current first implementation only produces and stores construction material; it does not consume it for construction.
-  - Optional material consumption should be gated by a feature flag and should only alter progress when enabled.
+  - `Simulator.progressPlanet(...)` advances build progress only as allowed by `Planet.consumeConstructionMaterialForProgress(...)`.
+  - Current implementation produces, stores and consumes construction material.
+  - There is currently no feature flag to disable material-gated construction.
+
+- ColonyHub surface scaling:
+  - `AdvancedEconomyModel` defines which buildings can drive surface scaling.
+  - `ColonyHub` upgrades currently scale local planet surface up to the same `1..4` range used by skirmish surface scaling.
+  - Save/load persists the scale per planet, independent of other planets.
 
 - Traders:
   - Existing `AITrader` is traffic simulation, not logistics.
@@ -237,8 +296,7 @@ Scope: first pass for incremental AI-assisted development. No gameplay code was 
 
 ## Open Questions
 
-- Where should the feature flag live: configuration, world custom balance settings, or player/world parameter data?
-- Should resource values be integer, long or double? Existing production progress uses integer credits, but per-minute resources may need fractional tick accumulation.
-- Should local resource storage be saved under each `<planet>` node or delegated to `PlanetSurface`/new model serializer?
+- Where should an advanced-economy feature flag live, if backwards-compatible toggling is still desired?
+- Resource values are currently `double`; confirm this remains acceptable once more resources and UI formatting are added.
 - Should future resource definitions be hardcoded enum first, or loaded from data XML after the model is proven?
-- This source snapshot has no Git metadata. Decide whether to continue in-place or replace it with an actual clone before code changes.
+- Should in-game surface scaling ever support shrinking after an upgrade/downgrade path, or should surfaces remain monotonic during play?

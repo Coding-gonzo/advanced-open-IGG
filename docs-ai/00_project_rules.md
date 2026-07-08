@@ -8,5 +8,4 @@
 - Do not mix UI, simulation, savegame and balancing changes in one task.
 - When unsure, add comments and document assumptions instead of guessing.
 - Game must compile after every task.
-- Current local source folder has no `.git` directory, so branch and commit steps require a real Git checkout first.
-
+- Current local source folder is a Git checkout. Check `git status` before edits and do not overwrite unrelated local changes.

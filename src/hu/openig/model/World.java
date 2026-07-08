@@ -715,10 +715,14 @@ public class World implements ModelLookup {
             }
 
             XElement surface = xplanet.childElement("surface");
-            String si = surface.get("id");
-            String st = surface.get("type");
-            p.type = galaxyModel.planetTypes.get(st);
-            p.surface = p.type.surfaces.get(Integer.parseInt(si)).copy(newIdFunc);
+            String si = surface != null ? surface.get("id") : xplanet.get("surface-variant", null);
+            String st = surface != null ? surface.get("type") : xplanet.get("surface-type", null);
+            setPlanetSurface(p, st, si);
+            p.surfaceScale = 1;
+            int surfaceScale = xplanet.getInt("surface-scale", 1);
+            if (surfaceScale > 1) {
+                expandPlanetSurface(p, surfaceScale);
+            }
 
             if (!definition.noPlanetBuildings) {
                 p.surface.parseMap(xplanet, null, buildingModel, newIdFunc);
@@ -1285,6 +1289,7 @@ public class World implements ModelLookup {
             xp.set("size", p.diameter);
             xp.set("surface-type", p.type.type);
             xp.set("surface-variant", p.surface.variant);
+            xp.set("surface-scale", p.surfaceScale);
             xp.set("custom-name", p.customName);
             for (InventoryItem pii : p.inventory.iterable()) {
                 XElement xpii = xp.add("item");
@@ -1825,18 +1830,14 @@ public class World implements ModelLookup {
             // change surface type
             String stype = xplanet.get("surface-type", p.type.type);
             int svar = xplanet.getInt("surface-variant", p.surface.variant);
+            int surfaceScale = xplanet.getInt("surface-scale", 1);
 
-            if (!stype.equals(p.type.type) || svar != p.surface.variant) {
-                p.type = galaxyModel.planetTypes.get(stype);
-                PlanetSurface psf = p.type.surfaces.get(svar);
-                if (psf == null && !p.type.surfaces.isEmpty()) {
-                    psf = p.type.surfaces.values().iterator().next();
-                }
-                if (psf != null) {
-                    p.surface = psf.copy(newIdFunc);
-                } else {
-                    Exceptions.add(new IllegalArgumentException("Surface variant " + svar + " of surface type " + stype + " not found for planet " + p.id));
-                }
+            setPlanetSurface(p, stype, Integer.toString(svar));
+            if (surfaceScale > 1) {
+                p.surfaceScale = 1;
+                expandPlanetSurface(p, surfaceScale);
+            } else {
+                p.surfaceScale = 1;
             }
 
             for (XElement xpii : xplanet.childrenWithName("item")) {
@@ -3811,6 +3812,47 @@ public class World implements ModelLookup {
             return newId();
         }
     };
+    /**
+     * Assign a planet surface while tolerating missing or stale save metadata.
+     * @param planet the planet
+     * @param surfaceType the surface type
+     * @param surfaceVariant the surface variant
+     */
+    protected void setPlanetSurface(Planet planet, String surfaceType, String surfaceVariant) {
+        PlanetType pt = galaxyModel.planetTypes.get(surfaceType);
+        if (pt == null) {
+            Exceptions.add(new IllegalArgumentException("Surface type " + surfaceType + " not found for planet " + planet.id));
+            if (planet.type != null) {
+                pt = planet.type;
+            } else
+            if (!galaxyModel.planetTypes.isEmpty()) {
+                pt = galaxyModel.planetTypes.values().iterator().next();
+            }
+        }
+        if (pt == null) {
+            throw new IllegalStateException("No planet surface types available");
+        }
+
+        int variant = -1;
+        try {
+            variant = Integer.parseInt(surfaceVariant);
+        } catch (NumberFormatException ex) {
+            Exceptions.add(new IllegalArgumentException("Surface variant " + surfaceVariant + " not valid for planet " + planet.id, ex));
+        }
+
+        PlanetSurface psf = pt.surfaces.get(variant);
+        if (psf == null && !pt.surfaces.isEmpty()) {
+            Exceptions.add(new IllegalArgumentException("Surface variant " + surfaceVariant + " of surface type " + pt.type + " not found for planet " + planet.id));
+            psf = pt.surfaces.values().iterator().next();
+        }
+        if (psf == null) {
+            throw new IllegalStateException("No surface variants available for planet type " + pt.type);
+        }
+
+        planet.type = pt;
+        planet.surface = psf.copy(newIdFunc);
+        planet.surfaceScale = 1;
+    }
     /**
      * Add the missing identifiers to inventory items and building instances,
      * and remap fleet ids to conform the new single global id sequence.

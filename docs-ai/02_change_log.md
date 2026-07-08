@@ -92,3 +92,97 @@ Open questions:
 
 Risk:
 - medium
+
+## 2026-07-08 - ColonyHub Surface Scaling Documentation Sync
+
+Goal:
+- Verify and document the implemented per-planet surface scaling tied to ColonyHub upgrades.
+- Update stale documentation to match the current advanced-economy prototype.
+
+Files changed:
+- `src/hu/openig/model/World.java`
+- `docs-ai/00_project_rules.md`
+- `docs-ai/01_code_map.md`
+- `docs-ai/02_change_log.md`
+- `docs-ai/06_agent_tasks.md`
+
+Behavior before:
+- Documentation still said this folder was not a Git repository.
+- Code map still described construction as not local-resource based.
+- Code map did not describe `AdvancedEconomyModel`, `advanced-economy.xml`, per-planet `surfaceScale`, or save/load handling for expanded surfaces.
+
+Behavior after:
+- Documentation records that the folder is a Git checkout.
+- Code map documents construction material production, storage and consumption.
+- Code map documents ColonyHub-driven surface scaling, `surface-scale` save/load, and the load order needed to restore buildings on expanded surfaces.
+- `World.loadState(...)` now always reconstructs a planet from the saved base surface variant before applying the saved `surface-scale`, avoiding stale expanded runtime surfaces when loading a lower-scale save.
+
+Verified implementation points:
+- `Planet.surfaceScale` stores each planet's current scale.
+- `World.saveState()` writes `surface-scale` per planet.
+- `World.processPlanets(...)` and `World.loadState(...)` apply `surface-scale` before building loading.
+- `World.loadState(...)` resets to the saved surface type/variant first, then reapplies scale.
+- `Simulator.progressPlanet(...)` calls `World.expandPlanetSurface(...)` after completion of a scaling-enabled upgraded building.
+- `World.expandPlanetSurface(...)` uses the base planet surface variant, expands up to scale `4`, preserves existing buildings/pavement and rebuilds roads.
+
+Open questions:
+- Runtime surface scaling currently grows only; load-state reconstruction can restore a lower saved scale because it starts from the saved base surface.
+- No automated save/load regression test exists for buildings placed on expanded cells.
+
+Verification:
+- `javac --% --release 8 -encoding UTF-8 -d bin @sources.txt`
+
+Risk:
+- low
+
+## 2026-07-08 - Java 8 Compatible Build Baseline
+
+Goal:
+- Recompile the current checkout so the generated class files run with the Java 8 runtime currently first on PATH.
+- Document the Java 8 target requirement for future sessions.
+
+Files changed:
+- `docs-ai/01_code_map.md`
+- `docs-ai/02_change_log.md`
+- `docs-ai/06_agent_tasks.md`
+
+Behavior before:
+- `javac` resolved to JDK 25 and generated class file version 69.
+- `java` resolved to Java 8 and failed with `UnsupportedClassVersionError`.
+
+Behavior after:
+- Compile command targets Java 8 class files via `--release 8`.
+- The documented terminal start command works with the Java 8 runtime after recompilation.
+
+Verification:
+- `javac --% --release 8 -encoding UTF-8 -d bin @sources.txt`
+
+Risk:
+- low
+
+## 2026-07-08 - Project README Refresh
+
+Goal:
+- Replace the upstream README with a current fork-specific README.
+- Preserve the original upstream README for reference.
+- Document compile and start commands for local testing.
+
+Files changed:
+- `README.md`
+- `README_old.md`
+- `docs-ai/02_change_log.md`
+
+Behavior before:
+- `README.md` documented the original Open-IG project and download links.
+- The local Java 8 compatible compile/start workflow was only in `docs-ai`.
+
+Behavior after:
+- `README.md` documents the current advanced-economy fork status.
+- `README.md` documents Java 8 compatible compilation and terminal startup.
+- The original upstream README is preserved as `README_old.md`.
+
+Verification:
+- `javac --% --release 8 -encoding UTF-8 -d bin @sources.txt`
+
+Risk:
+- low
