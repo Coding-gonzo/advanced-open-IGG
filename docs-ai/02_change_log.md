@@ -1,5 +1,37 @@
 # Change Log
 
+## 2026-07-10 - Spacewar Moving Beam Fire Prototype
+
+Goal:
+- Let aggressive player ships keep explicit movement orders while firing at valid in-range targets.
+- Prototype turret-like beam firing without adding new assets.
+- Keep fighter weapons narrow-arc while larger ships can fire freely.
+
+Files changed:
+- `src/hu/openig/screen/items/SpacewarScreen.java`
+- `docs-ai/10_spacewar_controls_design.md`
+- `docs-ai/06_agent_tasks.md`
+- `docs-ai/02_change_log.md`
+- `README.md`
+
+Behavior before:
+- Player ship autofire ignored normal moving ships because `handleAutofire(...)` required no planned movement.
+- Beam fire also required the ship hull to face the target within a narrow angle.
+- Giving a move order through enemy range generally delayed beam fire until the ship stopped and turned.
+
+Behavior after:
+- Aggressive player ships can fire opportunistically while an explicit move order remains active.
+- Moving opportunistic fire uses a temporary in-range target and does not persist `attackUnit`, so it does not convert movement into an attack order.
+- Fighters still require hull facing within `BEAM_WEAPON_FACING_TOLERANCE`.
+- Cruisers, battleships and other non-fighter beam platforms can fire without hull-facing while `CAPITAL_BEAM_WEAPONS_REQUIRE_FACING` is `false`.
+- Cooldowns, weapon ranges and damage values are unchanged.
+
+Verification:
+- `javac --% --release 8 -encoding UTF-8 -d bin @sources.txt`
+
+Risk:
+- medium; capital beam visuals now behave more like turret fire even though no turret assets were added.
+
 ## 2026-07-10 - Spacewar Aggressive Stance And Range Fix
 
 Goal:

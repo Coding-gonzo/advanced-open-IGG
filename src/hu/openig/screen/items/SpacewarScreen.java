@@ -240,6 +240,10 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
     final Rectangle space = new Rectangle(0, 0, 462 * 504 / 238, 504);
     /** Pixel size of a single cell on the grid map, 27px size results in original grid map of 18*36. */
     static final int GRID_CELL_SIZE = 20;
+    /** Should capital beam weapons require the ship hull to face the target before firing? */
+    static final boolean CAPITAL_BEAM_WEAPONS_REQUIRE_FACING = false;
+    /** Facing tolerance for narrow-arc beam weapons. */
+    static final double BEAM_WEAPON_FACING_TOLERANCE = 0.174;
     /** Number of cells on the grid on the x-axis. */
     int gridSizeX;
     /** The X offset needed to align the grid map centered on the battle space. */
@@ -4242,16 +4246,27 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
                 return true;
             }
         } else
-        if (ship.type == StructureType.SHIP && ship.kamikaze == 0 && !ship.hasPlannedMove()) {
+        if (ship.type == StructureType.SHIP && ship.kamikaze == 0) {
             for (SpacewarStructure es : enemiesInRange(ship)) {
                 if (es.kamikaze > 0 && es.isRocket()) {
-                    ship.attackUnit = es;
+                    if (ship.hasPlannedMove()) {
+                        fireAtTargetOf(ship, es);
+                    } else {
+                        ship.attackUnit = es;
+                    }
                     return true;
                 }
             }
             if (aggressiveAutofire && canControl(ship)) {
-                selectNewTarget(ship);
-                return ship.attackUnit != null;
+                SpacewarStructure target = selectNewTarget(ship);
+                if (ship.hasPlannedMove()) {
+                    ship.attackUnit = null;
+                    if (target != null) {
+                        fireAtTargetOf(ship, target);
+                        return true;
+                    }
+                }
+                return target != null;
             }
         }
 
@@ -4262,7 +4277,7 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
      * damage.
      * @param ship the current ship
      */
-    void selectNewTarget(final SpacewarStructure ship) {
+    SpacewarStructure selectNewTarget(final SpacewarStructure ship) {
         List<SpacewarStructure> es = enemiesInRange(ship);
         ModelUtils.shuffle(es);
         SpacewarStructure best = null;
@@ -4276,6 +4291,7 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
             }
         }
         ship.attackUnit = best;
+        return best;
     }
     /**
      * Choose a new target for the ship.
@@ -4751,20 +4767,42 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
      * @param ship the attacker ship
      */
     void fireAtTargetOf(SpacewarStructure ship) {
-        if (!unitInRange(ship, ship.attackUnit, ship.maximumRange)) {
+        fireAtTargetOf(ship, ship.attackUnit);
+    }
+    /**
+     * Fire at the given target with the available weapons.
+     * @param ship the attacker ship
+     * @param target the target structure
+     */
+    void fireAtTargetOf(SpacewarStructure ship, SpacewarStructure target) {
+        if (target == null || !unitInRange(ship, target, ship.maximumRange)) {
             return;
         }
-        if (ship.type != StructureType.STATION && WarMovementHandler.needsRotation(ship, ship.attackUnit.location(), 0.174)) {
+        if (beamWeaponsRequireFacing(ship) && WarMovementHandler.needsRotation(ship, target.location(), BEAM_WEAPON_FACING_TOLERANCE)) {
             return;
         }
-        for (SpacewarWeaponPort p : ship.inRange(ship.attackUnit)) {
+        for (SpacewarWeaponPort p : ship.inRange(target)) {
             if (p.cooldown <= 0) {
                 //appears as if the ship is aiming at random parts of the target
-                Point2D randomPointOnStructure = getRandomPointOnStructure(ship.attackUnit, 0.8);
-                createBeam(ship, p, randomPointOnStructure.getX(), randomPointOnStructure.getY(), ship.attackUnit);
+                Point2D randomPointOnStructure = getRandomPointOnStructure(target, 0.8);
+                createBeam(ship, p, randomPointOnStructure.getX(), randomPointOnStructure.getY(), target);
                 p.cooldown = (int) (p.projectile.delay * (0.5f + Math.random()));
             }
         }
+    }
+    /**
+     * Should this ship need to face the target before beam weapons can fire?
+     * @param ship the attacker ship
+     * @return true if the hull angle gates beam fire
+     */
+    boolean beamWeaponsRequireFacing(SpacewarStructure ship) {
+        if (ship.type == StructureType.STATION) {
+            return false;
+        }
+        if (ship.item != null && ship.item.type.category == ResearchSubCategory.SPACESHIPS_FIGHTERS) {
+            return true;
+        }
+        return CAPITAL_BEAM_WEAPONS_REQUIRE_FACING;
     }
     /**
      * Return a random point on the given SpaceWarStructure.

@@ -29,6 +29,45 @@ The original upstream README is preserved in `README_old.md`.
 - Automatic colony pavement costs are reported as build costs in daily finances.
 - Space battle attack movement now respects longest beam range before closing in.
 - Space battle attack button now toggles a battle-local Aggressive/Passive autofire stance.
+- Space battle capital beam weapons can currently fire while ships keep explicit movement orders; fighters keep a narrow forward firing arc.
+
+## Space Battle Prototype Behavior
+
+This fork currently changes several space battle behaviors to make fleet control less button-heavy and capital ships more believable.
+
+### Attack Range
+
+Manual attack orders no longer make a ship close to its shortest beam weapon range.
+
+The original behavior used the ship's minimum beam range as the approach distance. This was risky for mixed-range ships: a battleship with a long-range Meson Cannon and a short-range laser could fly too close to a station just because one installed weapon had shorter range.
+
+The current behavior approaches only to the longest available beam range. Individual weapons still check their own range before firing, so long-range weapons can fire first and short-range weapons stay silent until the target is close enough.
+
+### Aggressive And Passive Stance
+
+The space battle attack button is currently repurposed as an Aggressive/Passive stance toggle for the player's controllable fleet.
+
+- Passive is the default for each new battle.
+- Passive keeps conservative autofire behavior close to the original game.
+- Aggressive lets player ships fire opportunistically at enemy targets already in weapon range.
+- Aggressive does not make ships chase targets automatically.
+- Existing move and manual attack commands still matter.
+
+### Moving Beam Fire
+
+Aggressive ships can fire while they continue following an explicit move order.
+
+The moving-fire path uses a temporary target for the current shot and does not persist it as the ship's `attackUnit`. This is intentional: a move order should remain a move order and should not silently turn into an attack order that stops or redirects the ship.
+
+Beam weapon range, cooldown and damage values are unchanged.
+
+### Fighter Versus Capital Ship Firing Arcs
+
+Fighters still behave like narrow-forward-arc craft. They must point roughly at the target before their beam weapons can fire. The current tolerance is `0.174` radians, about 10 degrees.
+
+Cruisers, battleships and other non-fighter beam platforms currently behave more like ships with independent turret weapons. They can fire beam weapons at targets in range even if the hull is moving or facing another direction.
+
+The capital-ship facing rule is intentionally easy to reverse in `SpacewarScreen` through `CAPITAL_BEAM_WEAPONS_REQUIRE_FACING`.
 
 ## Requirements
 
@@ -93,8 +132,8 @@ javac --% --release 8 -encoding UTF-8 -d bin @sources.txt
 
 ## Next Recommended Task
 
-Prototype moving-spacewar weapon fire as an isolated follow-up:
+Test and tune the moving-spacewar beam fire prototype:
 
 - Keep explicit move orders active while ships fire opportunistically.
-- Allow beam weapons to fire independently of ship facing.
+- Watch whether turret-like capital beam angles are readable without new assets.
 - Keep the change easy to revert if the combat feel or visuals are worse.

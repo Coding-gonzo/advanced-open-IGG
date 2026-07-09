@@ -8,6 +8,7 @@ Scope:
 
 Implementation status:
 - 2026-07-10: Phase 1 and Phase 2 were implemented in `SpacewarScreen`.
+- 2026-07-10: A moving beam fire prototype was implemented behind a central facing-gate constant.
 - Right-click command dispatch remains a separate follow-up task.
 
 Primary source files:
@@ -219,7 +220,23 @@ Implementation note:
 Risk:
 - Low to medium.
 
-### Phase 3: Right-Click Command Dispatch
+### Phase 3: Moving Beam Fire Prototype
+
+Goal:
+- Let ships keep explicit movement orders while beam weapons fire at valid targets in range.
+- Keep fighters narrow-arc while larger ships behave like turreted beam platforms.
+
+Changes:
+- Keep movement and temporary opportunistic fire separate.
+- Do not persist an opportunistic moving-fire target as `attackUnit`, because that would turn the move order into an attack order.
+- Route beam firing through a central helper that can require hull facing by ship class.
+- Fighters require the old narrow hull-facing arc.
+- Cruisers, battleships and other non-fighter beam platforms can fire freely while `CAPITAL_BEAM_WEAPONS_REQUIRE_FACING` is `false`.
+
+Risk:
+- Medium. The capital-ship visual model changes from hull-facing weapons to turret-like beam fire without new turret assets.
+
+### Phase 4: Right-Click Command Dispatch
 
 Goal:
 - Make command input modern while preserving panning.
@@ -236,7 +253,7 @@ Changes:
 Risk:
 - Medium because this touches input handling and existing classic/non-classic control behavior.
 
-### Phase 4: UI Label/Icon Cleanup
+### Phase 5: UI Label/Icon Cleanup
 
 Goal:
 - Make the stance understandable.
@@ -260,10 +277,14 @@ Manual checks after implementation:
 4. Confirm only weapons in range fire.
 5. In Passive mode, leave ships idle near a normal enemy and confirm current behavior remains conservative.
 6. In Aggressive mode, leave ships idle with an enemy in range and confirm they fire without moving closer.
-7. Right-click empty space with selected ships and confirm movement.
-8. Right-click an enemy with selected ships and confirm attack.
-9. Right-click-drag and confirm panning still works.
-10. `CTRL + right-click` target and confirm force-attack behavior follows the chosen rule.
+7. In Aggressive mode, give a move order through hostile weapon range and confirm the ship keeps moving while firing beams at targets in range.
+8. Confirm moving-fire beams do not create a persistent attack order or cancel the movement goal.
+9. Confirm fighters still need to point roughly at the target before firing.
+10. Confirm cruisers and battleships can fire outside their movement direction.
+11. Right-click empty space with selected ships and confirm movement.
+12. Right-click an enemy with selected ships and confirm attack.
+13. Right-click-drag and confirm panning still works.
+14. `CTRL + right-click` target and confirm force-attack behavior follows the chosen rule.
 
 ## Do Not Do In Version 1
 
@@ -272,6 +293,7 @@ Manual checks after implementation:
 - Do not change damage, cooldown, projectile, station or AI battle balancing.
 - Do not remove keyboard shortcuts until the replacement is proven.
 - Do not make this a saved campaign setting unless explicitly requested.
+- Do not add new turret or beam assets for the moving-fire prototype.
 
 ## Open Questions
 

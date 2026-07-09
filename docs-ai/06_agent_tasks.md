@@ -80,7 +80,43 @@ Result:
 - Existing right-click / `CTRL` right-click attack paths remain available for manual targeting.
 - Verified compile with `javac --% --release 8 -encoding UTF-8 -d bin @sources.txt`.
 
+### 2026-07-10 - Implement Moving Spacewar Beam Fire Prototype
+
+Goal:
+- Let aggressive player ships keep move orders while firing beam weapons at in-range targets.
+
+Result:
+- Beam firing is routed through a helper that can fire at an explicit target without persisting `attackUnit`.
+- Opportunistic moving fire does not cancel or convert explicit movement goals.
+- Fighter beam weapons still require the old narrow facing arc.
+- Capital hull-facing requirement is controlled by `CAPITAL_BEAM_WEAPONS_REQUIRE_FACING`.
+- With the current prototype value `false`, cruisers, battleships and other non-fighter beam platforms can fire regardless of ship facing.
+
 ## Suggested Next Task
+
+# Task: Test And Tune Moving Beam Fire Prototype
+
+## Goal
+
+Play-test the moving beam fire prototype and decide whether the turret-like behavior improves combat readability and feel.
+
+## Constraints
+
+- Do not change weapon damage, cooldowns or ranges during the first test pass.
+- Keep explicit move orders active while ships fire.
+- Watch for confusing beam angles from ship sprites without turret assets.
+- If the behavior feels wrong, revert by setting `CAPITAL_BEAM_WEAPONS_REQUIRE_FACING` back to `true` and restricting moving autofire again.
+
+## Files to inspect first
+
+- `src/hu/openig/screen/items/SpacewarScreen.java`
+- `docs-ai/10_spacewar_controls_design.md`
+
+## Expected result
+
+- Decision whether to keep turret-like moving beam fire.
+- If kept, document any follow-up polish needed.
+- If reverted, document why hull-facing fire feels better.
 
 # Task: Implement Modern Spacewar Right-Click Commands
 
