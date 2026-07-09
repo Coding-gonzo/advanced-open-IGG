@@ -27,6 +27,8 @@ The original upstream README is preserved in `README_old.md`.
 - Diplomacy surrender now transfers remaining AI planets and fleets from the authoritative world state.
 - Free Nations alliance offer text no longer describes surrender; true asset transfer remains exclusive to surrender offers.
 - Automatic colony pavement costs are reported as build costs in daily finances.
+- Space battle attack movement now respects longest beam range before closing in.
+- Space battle attack button now toggles a battle-local Aggressive/Passive autofire stance.
 
 ## Requirements
 
@@ -91,9 +93,8 @@ javac --% --release 8 -encoding UTF-8 -d bin @sources.txt
 
 ## Next Recommended Task
 
-Add a regression check for scaled planet surface save/load:
+Prototype moving-spacewar weapon fire as an isolated follow-up:
 
-- Create or document a test where a planet is expanded by ColonyHub upgrade.
-- Place a building on a cell that exists only on the expanded surface.
-- Save and reload.
-- Verify the building is restored at the correct coordinate.
+- Keep explicit move orders active while ships fire opportunistically.
+- Allow beam weapons to fire independently of ship facing.
+- Keep the change easy to revert if the combat feel or visuals are worse.

@@ -331,6 +331,8 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
     final Map<Player, AISpaceBattleManager> allPlayerSet = new HashMap<>();
     /** The registry for fired rockets and their parents. */
     final Map<SpacewarStructure, SpacewarStructure> rocketParent = new HashMap<>();
+    /** Should player ships fire opportunistically at normal enemies already in range? */
+    boolean aggressiveAutofire;
     @Override
     public void onInitialize() {
         mainCommands = new ArrayList<>();
@@ -355,6 +357,12 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
             }
         };
         attackButton = new ThreePhaseButton(33 + 72, 24 + 35, commons.spacewar().attack, commons.common().disabledPattern);
+        attackButton.action = new Action0() {
+            @Override
+            public void invoke() {
+                toggleAggressiveAutofire();
+            }
+        };
         guardButton = new ThreePhaseButton(33, 24 + 35 * 2, commons.spacewar().guard, commons.common().disabledPattern);
         guardButton.action = new Action0() {
             @Override
@@ -485,13 +493,16 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
                         btn.selected = true;
                         btn.pressed = true;
                         needRepaint = true;
-                        for (ThreePhaseButton btn2 : mainCommands) {
-                            if (btn != btn2) {
-                                btn2.pressed = false;
-                                btn2.selected = false;
+                        if (btn != attackButton) {
+                            for (ThreePhaseButton btn2 : mainCommands) {
+                                if (btn != btn2 && btn2 != attackButton) {
+                                    btn2.pressed = false;
+                                    btn2.selected = false;
+                                }
                             }
                         }
                         btn.invoke();
+                        updateAggressiveAutofireButton();
                         break;
                     }
                 }
@@ -551,13 +562,6 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
                     } else {
                         selectButton(stopButton);
                         mouse(e);
-                    }
-                } else
-                if (attackButton.selected) {
-                    SpacewarStructure s = enemyAt(spaceMouse.x, spaceMouse.y);
-                    if (s != null && attackButton.enabled) {
-                        doAttackWithShips(s);
-                        attackButton.selected = false;
                     }
                 } else {
                     selectionBox = true;
@@ -940,6 +944,8 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
         retreat.visible = true;
         confirmRetreat.visible = false;
         stopRetreat.visible = false;
+        aggressiveAutofire = false;
+        updateAggressiveAutofireButton();
         displaySelectedShipInfo();
         calculateGridSize();
     }
@@ -3351,6 +3357,7 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
     }
     /** Enable/disable controls based on the capabilities of the current selection. */
     void enableSelectedFleetControls() {
+        boolean stanceAvailable = !layoutSelectionMode && !stopRetreat.visible;
         if (!layoutSelectionMode && !stopRetreat.visible) {
 
             List<SpacewarStructure> selection = getSelection();
@@ -3358,7 +3365,7 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
                 if (canControl(selection.get(0))) {
                     stopButton.enabled = false;
                     moveButton.enabled = false;
-                    attackButton.enabled = false;
+                    attackButton.enabled = stanceAvailable;
                     guardButton.enabled = false;
                     kamikazeButton.enabled = false;
                     rocketButton.enabled = false;
@@ -3368,14 +3375,13 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
                             kamikazeButton.enabled |= (sws.item.type.category == ResearchSubCategory.SPACESHIPS_FIGHTERS) && sws.attackUnit != null;
                             moveButton.enabled = true;
                             stopButton.enabled = true;
-                            attackButton.enabled |= sws.canDirectFire();
                             guardButton.enabled = true;
                         } else
                         if (sws.type == StructureType.STATION
 
                         || sws.type == StructureType.PROJECTOR) {
                             stopButton.enabled = true;
-                            attackButton.enabled = true;
+                            attackButton.enabled = stanceAvailable;
                         }
                         for (SpacewarWeaponPort port : sws.ports) {
                             rocketButton.enabled |= port.projectile.mode != Mode.BEAM
@@ -3385,6 +3391,7 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
                         }
                         guardButton.selected &= sws.guard; // keep guard only of all of the selection is in guard mode
                     }
+                    updateAggressiveAutofireButton();
                     return;
                 }
             }
@@ -3392,9 +3399,10 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
         stopButton.enabled = false;
         moveButton.enabled = false;
         kamikazeButton.enabled = false;
-        attackButton.enabled = false;
+        attackButton.enabled = stanceAvailable;
         rocketButton.enabled = false;
         guardButton.enabled = false;
+        updateAggressiveAutofireButton();
     }
     /**
      * Move the selected ships to the new coordinates.
@@ -3852,7 +3860,7 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
         } else
         if (e.getKeyChar() == 'a' || e.getKeyChar() == 'A') {
             if (attackButton.enabled) {
-                selectButton(attackButton);
+                toggleAggressiveAutofire();
                 e.consume();
                 return true;
             }
@@ -3908,7 +3916,21 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
      */
     void selectButton(ThreePhaseButton b) {
         for (ThreePhaseButton p : mainCommands) {
-            p.selected = p == b;
+            if (p != attackButton) {
+                p.selected = p == b;
+            }
+        }
+        updateAggressiveAutofireButton();
+    }
+    /** Toggle player-side opportunistic autofire for the current battle. */
+    void toggleAggressiveAutofire() {
+        aggressiveAutofire = !aggressiveAutofire;
+        updateAggressiveAutofireButton();
+    }
+    /** Keep the repurposed attack button in sync with the current stance. */
+    void updateAggressiveAutofireButton() {
+        if (attackButton != null) {
+            attackButton.selected = aggressiveAutofire;
         }
     }
     /** Switch selected ships to guard mode. */
@@ -4041,7 +4063,7 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
                                 fireAtTargetOf(ship);
                             }
                         } else {
-                            // move into minimum attack range if needed
+                            // Move into longest available beam range; individual weapons still check their own range before firing.
                             if (ship.guard || ship.attackUnit.isRocket()) {
                                 if (approachTargetUnit(ship, ship.maximumRange)) {
                                     fireAtTargetOf(ship);
@@ -4050,7 +4072,7 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
                                 handleKamikaze(ship);
                                 approachTargetUnit(ship, GRID_CELL_SIZE);
                             } else {
-                                approachTargetUnit(ship, ship.minimumRange);
+                                approachTargetUnit(ship, ship.maximumRange);
                                 fireAtTargetOf(ship);
                             }
                         }
@@ -4226,6 +4248,10 @@ public class SpacewarScreen extends ScreenBase implements SpacewarWorld {
                     ship.attackUnit = es;
                     return true;
                 }
+            }
+            if (aggressiveAutofire && canControl(ship)) {
+                selectNewTarget(ship);
+                return ship.attackUnit != null;
             }
         }
 

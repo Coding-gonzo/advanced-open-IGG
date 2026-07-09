@@ -1,5 +1,107 @@
 # Change Log
 
+## 2026-07-10 - Spacewar Aggressive Stance And Range Fix
+
+Goal:
+- Add the first phase of modern space battle controls.
+- Prevent manual attack orders from pulling mixed-range ships into their shortest weapon range.
+
+Files changed:
+- `src/hu/openig/screen/items/SpacewarScreen.java`
+- `docs-ai/06_agent_tasks.md`
+- `docs-ai/02_change_log.md`
+
+Behavior before:
+- Manual attack movement approached to `minimumRange`, the shortest beam range on the ship.
+- Player-controlled idle ships only performed very limited autofire, mostly anti-rocket/kamikaze behavior.
+- The attack button acted as a target-selection command mode.
+
+Behavior after:
+- Manual attack movement approaches to `maximumRange`, the longest available beam range.
+- Individual beam weapons still fire only when their own range reaches the target.
+- The attack button now toggles a current-battle Aggressive/Passive stance.
+- Passive preserves the old conservative player-ship autofire behavior.
+- Aggressive lets idle player ships fire at normal enemies already in range without moving closer.
+- Existing right-click / `CTRL` right-click attack paths remain available for manual targeting.
+
+Verification:
+- `javac --% --release 8 -encoding UTF-8 -d bin @sources.txt`
+
+Risk:
+- medium; input semantics of the attack button changed, but combat damage/balance values were not changed.
+
+## 2026-07-10 - Spacewar Controls Design Plan
+
+Goal:
+- Document a phased plan for modern space battle controls.
+- Capture the aggressive/passive stance idea and the manual attack range issue.
+
+Files changed:
+- `docs-ai/10_spacewar_controls_design.md`
+- `docs-ai/06_agent_tasks.md`
+- `docs-ai/02_change_log.md`
+
+Behavior before:
+- The desired modern controls were only discussed in conversation.
+- The attack-range issue for mixed-range beam ships was not documented as an implementation target.
+
+Behavior after:
+- A dedicated design note defines Passive and Aggressive behavior, right-click command dispatch, panning interaction, risks and test plan.
+- Suggested implementation tasks split the work into a low-risk stance/range phase and a later right-click-command phase.
+
+Verification:
+- Documentation-only change; no compile required.
+
+Risk:
+- low; no gameplay code changed.
+
+## 2026-07-09 - Combat Stats Inventory
+
+Goal:
+- Create a compact Markdown reference for combat-related technology and battle values.
+
+Files changed:
+- `docs-ai/09_combat_stats_inventory.md`
+- `docs-ai/02_change_log.md`
+
+Behavior before:
+- Weapon, hull, shield, projectile, ground unit and defense-building values had to be read from `tech.xml` and `battle.xml` separately.
+
+Behavior after:
+- `docs-ai/09_combat_stats_inventory.md` summarizes the relevant raw values in tables.
+- The document records interpretation notes for HP fallback, shield percentage handling, DPS calculation and runtime modifiers.
+
+Verification:
+- Documentation-only change; no compile required.
+
+Risk:
+- low; no gameplay code changed.
+
+## 2026-07-09 - Starmap System Grouping Design Note
+
+Goal:
+- Document a future starmap concept where one visible system sprite can represent several existing planets.
+- Preserve the rule that planets remain the actual gameplay targets.
+
+Files changed:
+- `docs-ai/05_planet_design.md`
+- `docs-ai/06_agent_tasks.md`
+- `docs-ai/02_change_log.md`
+
+Behavior before:
+- Planet design documentation only stated that full star systems should not be implemented yet.
+
+Behavior after:
+- The intended first step is documented as a UI/grouping layer on the galaxy map.
+- Existing `Planet` objects remain authoritative for AI, movement, attacks, ownership, missions and save/load.
+- Hover/click on a system sprite should open a compact planet selector; planet entries can show associated fleets beside them.
+
+Verification:
+- Documentation-only change; no compile required.
+
+Risk:
+- low; no gameplay code changed.
+
 ## 2026-07-09 - Pavement Costs In Financial Report
 
 Goal:
