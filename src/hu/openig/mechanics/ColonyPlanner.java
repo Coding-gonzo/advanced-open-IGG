@@ -1071,7 +1071,10 @@ public class ColonyPlanner extends Planner {
                         if (planet.planet.owner == expectedOwner && expectedOwner.money() >= price) {
                             if (!planet.planet.surface.surfaceCells.hasPavement(candidate.location)) {
                                 expectedOwner.addMoney(-price);
+                                expectedOwner.today.buildCost += price;
+                                expectedOwner.statistics.moneyBuilding.value += price;
                                 expectedOwner.statistics.moneySpent.value += price;
+                                expectedOwner.world.statistics.moneyBuilding.value += price;
                                 expectedOwner.world.statistics.moneySpent.value += price;
 
                                 for (int i = 0; i < candidate.tile.width; i++) {

@@ -26,6 +26,7 @@ The original upstream README is preserved in `README_old.md`.
 - Save/load reconstructs the base surface first, then applies the saved scale before buildings are loaded.
 - Diplomacy surrender now transfers remaining AI planets and fleets from the authoritative world state.
 - Free Nations alliance offer text no longer describes surrender; true asset transfer remains exclusive to surrender offers.
+- Automatic colony pavement costs are reported as build costs in daily finances.
 
 ## Requirements
 

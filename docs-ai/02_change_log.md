@@ -1,5 +1,32 @@
 # Change Log
 
+## 2026-07-09 - Pavement Costs In Financial Report
+
+Goal:
+- Make automatic colony pavement spending visible in the daily financial report.
+- Explain cases where the player balance reached zero despite the shown income/cost categories appearing positive.
+
+Files changed:
+- `src/hu/openig/mechanics/ColonyPlanner.java`
+- `README.md`
+- `docs-ai/02_change_log.md`
+
+Behavior before:
+- `ColonyPlanner` auto-pavement spent credits via `addMoney(-price)` and increased `moneySpent`.
+- The same spending was not added to `today.buildCost` or `moneyBuilding`.
+- The finance screen could therefore omit large automatic pavement costs from the visible daily cost total.
+
+Behavior after:
+- Automatic pavement spending is added to `today.buildCost`.
+- Player and global `moneyBuilding` statistics include the same pavement spending.
+- `buildCount` is unchanged because pavement is infrastructure, not a newly built building.
+
+Verification:
+- `javac --% --release 8 -encoding UTF-8 -d bin @sources.txt`
+
+Risk:
+- low; this changes reporting/statistics only for an existing spend path.
+
 ## 2026-07-09 - Surrender Ownership Transfer Fix
 
 Goal:
