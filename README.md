@@ -15,6 +15,18 @@ The original upstream README is preserved in `README_old.md`.
 
 ## Implemented Prototype Features
 
+### Browser Planet Defense Prototype
+
+The separately versioned browser combat laboratory lives in
+[`prototypes/planet-defense-sim`](prototypes/planet-defense-sim/README.md).
+It provides a 1600×1000 planet-defense vertical slice with buildable planetary
+guns, orbital stations, controllable ships and enemy waves. Its own
+`VERSION.md`, `CHANGELOG.md`, release checklist, tests and OpenIGG reuse log
+define the reproducible milestone independently from the Java game.
+
+The first prepared milestone is `v0.1.0-prototype`. OpenIGG asset provenance and
+distribution caveats are documented inside the prototype before any release.
+
 - Local planet resource storage exists through `PlanetResourceStore`.
 - Current advanced resource: `constructionMaterial`.
 - `ColonyHub` produces construction material and provides local storage.
