@@ -1,27 +1,24 @@
 import './style.css';
-import { UNIT_DEFS } from './sim/definitions';
-import type { UnitKind, Vec } from './sim/types';
+import { PLAYER_TECHS, UNIT_DEFS, waveSpec } from './sim/definitions';
+import type { PlayerTech, Vec } from './sim/types';
 import { build, canPlace, commandMove, createWorld, updateWorld } from './sim/world';
 import { loadAssets, render } from './render/renderer';
 
-document.querySelector<HTMLDivElement>('#app')!.innerHTML = `<main><header><div><span class="eyebrow">TACTICAL DEFENSE LAB</span><h1>ARES BASTION</h1></div><div id="stats"></div></header><section class="layout"><aside><h2>Verteidigung</h2><button data-build="gun"><b>Planetengeschütz</b><span>120 C · planetennah</span></button><button data-build="station"><b>Orbitstation</b><span>260 C · im Orbit</span></button><button data-build="ship"><b>Abfangschiff</b><span>180 C · frei steuerbar</span></button><hr><p><b>Befehl:</b> Schiff anklicken, Rechtsklick zum Bewegen.</p><p><b>Bauen:</b> Typ wählen, dann gültige Position anklicken.</p><button id="pause">Pause [Space]</button><button id="restart">Neu starten</button></aside><div class="viewport"><canvas width="1600" height="1000"></canvas><div id="hint">Verteidige den Planeten. Feindkontakt von rechts.</div></div></section></main>`;
+const names: Record<PlayerTech, string> = { Fighter1: 'Jäger 1 · Raptor', Fighter2: 'Jäger 2 · Walküre', Fighter3: 'Jäger 3 · Hammerhai', Fighter4: 'Jäger 4 · Gischt', Fighter5: 'Jäger 5 · Geisterjäger', Fighter6: 'Jäger 6 · Amboßbomber', SpaceStation3: 'Raumstation 3', MesonProjector: 'Mesonenprojektor' };
+document.querySelector<HTMLDivElement>('#app')!.innerHTML = `<main><header><div><span class="eyebrow">OPENIGG COMBAT GRID</span><h1>ARES BASTION</h1></div><div id="stats"></div></header><section class="layout"><aside><h2>Menschen</h2>${PLAYER_TECHS.map(t => `<button data-build="${t}"><b>${names[t]}</b><span>${UNIT_DEFS[t].cost.toLocaleString('de-DE')} C</span></button>`).join('')}<hr><p>Einheiten anklicken, Rechtsklick gibt A*-Bewegungsbefehl.</p><div class="speed"><button data-speed="1">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button></div><button id="pause">Pause [Space]</button><button id="restart">Neu starten</button></aside><div class="viewport"><canvas width="1600" height="1000"></canvas><div id="hint">Garthog-Angriff von rechts.</div></div></section></main>`;
 
-const canvas = document.querySelector('canvas')!; const ctx = canvas.getContext('2d')!; const stats = document.querySelector('#stats')!;
-let world = createWorld(); let placement: Exclude<UnitKind, 'raider'> | undefined; let pointer: Vec = { x: 0, y: 0 }; let accumulator = 0; let previous = performance.now();
-const toWorld = (e: PointerEvent): Vec => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * 1600 / r.width, y: (e.clientY - r.top) * 1000 / r.height }; };
-document.querySelectorAll<HTMLButtonElement>('[data-build]').forEach(b => b.onclick = () => { placement = b.dataset.build as Exclude<UnitKind, 'raider'>; });
-canvas.onpointermove = e => pointer = toWorld(e);
-canvas.onpointerdown = e => { const p = toWorld(e); if (e.button === 2) { commandMove(world, world.units.filter(u => u.selected).map(u => u.id), p); return; } if (placement) { if (build(world, placement, p)) placement = undefined; return; } const hit = [...world.units].reverse().find(u => u.team === 'player' && u.kind === 'ship' && Math.hypot(u.x - p.x, u.y - p.y) <= u.radius + 8); world.units.forEach(u => u.selected = u === hit); };
-canvas.oncontextmenu = e => e.preventDefault();
-document.querySelector<HTMLButtonElement>('#pause')!.onclick = () => world.paused = !world.paused;
-document.querySelector<HTMLButtonElement>('#restart')!.onclick = () => { world = createWorld(); placement = undefined; };
-window.onkeydown = e => { if (e.code === 'Space') { e.preventDefault(); world.paused = !world.paused; } if (e.code === 'Escape') { placement = undefined; world.units.forEach(u => u.selected = false); } };
+const canvas = document.querySelector('canvas')!, ctx = canvas.getContext('2d')!, stats = document.querySelector('#stats')!;
+let world = createWorld(), placement: PlayerTech | undefined, pointer: Vec = { x: 0, y: 0 }, accumulator = 0, previous = performance.now(), audioReady = false, speed = 1;
+const sounds = { laser1: new Audio('/assets/openigg-v02/fire_laser1.wav'), laser2: new Audio('/assets/openigg-v02/fire_laser2.wav'), meson: new Audio('/assets/openigg-v02/fire_meson.wav'), ion: new Audio('/assets/openigg-v02/fire_ion.wav'), hit: new Audio('/assets/openigg-v02/hit.wav'), destroy: new Audio('/assets/openigg-v02/explosion_medium.wav') };
+Object.values(sounds).forEach(sound => sound.volume = .12);
+const position = (event: PointerEvent): Vec => { const rect = canvas.getBoundingClientRect(); return { x: (event.clientX - rect.left) * 1600 / rect.width, y: (event.clientY - rect.top) * 1000 / rect.height }; };
+const updateSpeedButtons = () => document.querySelectorAll<HTMLButtonElement>('[data-speed]').forEach(button => button.classList.toggle('active', Number(button.dataset.speed) === speed));
+document.querySelectorAll<HTMLButtonElement>('[data-build]').forEach(button => button.onclick = () => placement = button.dataset.build as PlayerTech);
+document.querySelectorAll<HTMLButtonElement>('[data-speed]').forEach(button => button.onclick = () => { speed = Number(button.dataset.speed); world.paused = false; updateSpeedButtons(); }); updateSpeedButtons();
+canvas.onpointermove = event => pointer = position(event);
+canvas.onpointerdown = event => { audioReady = true; const p = position(event); if (event.button === 2) { commandMove(world, world.units.filter(unit => unit.selected).map(unit => unit.id), p); return; } if (placement) { if (build(world, placement, p)) placement = undefined; return; } const hit = [...world.units].reverse().find(unit => unit.team === 'player' && unit.kind === 'fighter' && Math.hypot(unit.x - p.x, unit.y - p.y) <= unit.radius + 8); world.units.forEach(unit => unit.selected = unit === hit); };
+canvas.oncontextmenu = event => event.preventDefault(); document.querySelector<HTMLButtonElement>('#pause')!.onclick = () => world.paused = !world.paused;
+document.querySelector<HTMLButtonElement>('#restart')!.onclick = () => { world = createWorld(); placement = undefined; accumulator = 0; };
+window.onkeydown = event => { if (event.code === 'Space') { event.preventDefault(); world.paused = !world.paused; } if (event.code === 'Escape') placement = undefined; };
 
-loadAssets().then(assets => {
-  function frame(now: number) { accumulator += Math.min(.1, (now - previous) / 1000); previous = now; while (accumulator >= .02) { updateWorld(world, .02); accumulator -= .02; }
-    const ghost = placement ? { kind: placement, p: pointer, valid: world.credits >= UNIT_DEFS[placement].cost && canPlace(placement, pointer, world) } : undefined;
-    render(ctx, world, assets, ghost); stats.innerHTML = `<span>Credits <b>${world.credits}</b></span><span>Welle <b>${world.wave}</b></span><span>Planet <b>${Math.ceil(world.planet.hp / world.planet.maxHp * 100)}%</b></span>`; requestAnimationFrame(frame); }
-  requestAnimationFrame(frame);
-}).catch(error => {
-  document.querySelector<HTMLDivElement>('#hint')!.textContent = `Assets konnten nicht geladen werden: ${String(error)}`;
-});
+loadAssets().then(assets => { function frame(now: number) { const elapsed = Math.min(.05, (now - previous) / 1000); previous = now; if (!world.paused) accumulator = Math.min(.1, accumulator + elapsed * speed); let steps = 0; while (accumulator >= .02 && steps < 5) { updateWorld(world, .02); if (audioReady) for (const event of world.events.slice(0, 2)) { const key = event.type === 'fire' ? (event.weapon ?? 'laser1') : event.type, sound = sounds[key]; if (sound) { sound.currentTime = 0; sound.play().catch(() => {}); } } accumulator -= .02; steps++; } const ghost = placement ? { techId: placement, p: pointer, valid: world.credits >= UNIT_DEFS[placement].cost && canPlace(placement, pointer, world) } : undefined; render(ctx, world, assets, ghost, pointer); const wave = waveSpec(world.wave); stats.innerHTML = `<span>Credits <b>${world.credits.toLocaleString('de-DE')}</b></span><span>Welle ${world.wave} <b>${wave.label}</b></span><span>Tempo <b>${speed}×</b></span><span>Planet <b>${Math.ceil(world.planet.hull / world.planet.maxHull * 100)}%</b></span>`; requestAnimationFrame(frame); } requestAnimationFrame(frame); });
