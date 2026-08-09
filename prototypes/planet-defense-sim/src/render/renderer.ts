@@ -6,7 +6,7 @@ const load = (src: string) => new Promise<HTMLImageElement>((resolve, reject) =>
 });
 
 export async function loadAssets(): Promise<Assets> {
-  const names = ['background', 'fighter_1', 'fighter_2', 'fighter_3', 'fighter_4', 'fighter_5', 'fighter_6', 'station3', 'meson_projector', 'garthog_fighter', 'garthog_destroyer', 'garthog_battleship', 'laser1', 'laser2', 'meson', 'ion', 'explosion_hit', 'explosion_green', 'explosion_medium'];
+  const names = ['background', 'fighter_1', 'fighter_2', 'fighter_3', 'fighter_4', 'fighter_5', 'fighter_6', 'station3', 'meson_projector', 'inversion_shield', 'hyper_shield', 'garthog_fighter', 'garthog_destroyer', 'garthog_battleship', 'laser1', 'laser2', 'meson', 'ion', 'explosion_hit', 'explosion_green', 'explosion_medium'];
   const pairs = await Promise.all(names.map(async name => [name, await load(`/assets/openigg-v02/${name}.png`)] as const));
   return { images: Object.fromEntries(pairs) };
 }
@@ -26,9 +26,8 @@ export function render(ctx: CanvasRenderingContext2D, world: World, assets: Asse
   for (const explosion of world.explosions) drawExplosion(ctx, explosion, assets);
   if (placement) {
     ctx.globalAlpha = .6; ctx.strokeStyle = placement.valid ? '#62ffae' : '#ff4e67'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(placement.p.x, placement.p.y, placement.techId === 'SpaceStation3' ? 45 : placement.techId === 'MesonProjector' ? 25 : 16, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(placement.p.x, placement.p.y, placement.techId === 'SpaceStation3' ? 45 : placement.techId === 'MesonProjector'||placement.techId==='InversionShield' ? 25 : 16, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
   }
-  if (hovered && pointer) drawTooltip(ctx, hovered, pointer);
   if (world.paused) overlay(ctx, 'PAUSE'); if (world.gameOver) overlay(ctx, 'PLANET ZERSTÖRT');
 }
 
@@ -57,6 +56,7 @@ function drawPlanet(ctx: CanvasRenderingContext2D, world: World) {
   glow.addColorStop(0, '#b8f5ff'); glow.addColorStop(.28, '#39a4d6'); glow.addColorStop(.68, '#17608c'); glow.addColorStop(1, '#082b4c');
   ctx.save(); ctx.shadowColor = '#49c9ff'; ctx.shadowBlur = 35; ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2); ctx.fill();
   ctx.shadowBlur = 0; ctx.strokeStyle = '#8de8ff'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+  if(p.selected){ctx.save();ctx.strokeStyle='#7dfff4';ctx.lineWidth=4;ctx.setLineDash([12,7]);ctx.beginPath();ctx.arc(p.x,p.y,p.radius+12,0,Math.PI*2);ctx.stroke();ctx.restore()}
   bar(ctx, 90, 630, 260, 12, p.hull / p.maxHull, '#51dfff');
 }
 
@@ -65,6 +65,7 @@ function drawUnit(ctx: CanvasRenderingContext2D, unit: Unit, assets: Assets) {
   const frame = frames === 1 ? 0 : (Math.round(((unit.angle + Math.PI) / (Math.PI * 2)) * frames) + Math.floor(frames / 2)) % frames;
   ctx.save(); ctx.translate(unit.x, unit.y); ctx.imageSmoothingEnabled = false; const size = unit.radius * 2;
   ctx.drawImage(image, frame * unit.frameWidth, 0, unit.frameWidth, image.height, -size / 2, -size / 2, size, size); ctx.restore();
+  if(unit.externalShieldLevel){ctx.save();ctx.strokeStyle=unit.externalShieldLevel===2?'#9ef7ffbb':'#64bfff99';ctx.lineWidth=2;ctx.beginPath();ctx.arc(unit.x,unit.y,unit.radius+5,0,Math.PI*2);ctx.stroke();ctx.restore()}
   for (const [index, mount] of unit.mounts.entries()) {
     const offset = index ? -11 : 11, color = mount.visual === 'meson' ? '#d294ff' : '#8eeaff';
     ctx.save(); ctx.translate(unit.x, unit.y); ctx.rotate(mount.angle); ctx.fillStyle = color; ctx.fillRect(2, offset - 3, 30, 6); ctx.beginPath(); ctx.arc(2, offset, 7, 0, Math.PI * 2); ctx.fill(); ctx.restore();
@@ -83,13 +84,17 @@ function drawRange(ctx: CanvasRenderingContext2D, unit: Unit) {
 }
 
 function drawTooltip(ctx: CanvasRenderingContext2D, unit: Unit, pointer: Vec) {
-  const width = 300, height = (unit.maxShield > 0 ? 112 : 94) + unit.mounts.length * 20, x = Math.min(1600 - width - 12, pointer.x + 22), y = Math.max(12, Math.min(1000 - height - 12, pointer.y + 18));
+  const width = 320, height = (unit.maxShield > 0 ? 172 : 134) + unit.mounts.length * 20, x = Math.min(1600 - width - 12, pointer.x + 22), y = Math.max(12, Math.min(1000 - height - 12, pointer.y + 18));
   ctx.save(); ctx.fillStyle = '#04111eee'; ctx.strokeStyle = unit.team === 'player' ? '#56dff5' : '#ff6877'; ctx.lineWidth = 2; ctx.fillRect(x, y, width, height); ctx.strokeRect(x, y, width, height);
   ctx.fillStyle = '#e8fbff'; ctx.font = '700 16px Segoe UI'; ctx.fillText(unit.techId, x + 12, y + 23); ctx.font = '13px Segoe UI'; ctx.fillStyle = '#a9cfda';
-  ctx.fillText(`Befehl: ${unit.order}`, x + 12, y + 46); ctx.fillText(`Waffenreichweite: ${unit.range} px`, x + 12, y + 66); ctx.fillText(`Hülle: ${Math.ceil(unit.hull)} / ${unit.maxHull}`, x + 12, y + 86);
-  let lineY=106;if (unit.maxShield > 0) {ctx.fillText(`Schild: ${Math.ceil(unit.shield)} / ${unit.maxShield}`, x + 12, y + lineY);lineY+=20}
+  ctx.fillText(`Befehl: ${unit.order}`, x + 12, y + 46); ctx.fillText(`${unit.kind==='shield'?'Schildreichweite':'Waffenreichweite'}: ${unit.range} px`, x + 12, y + 66); ctx.fillText(`Hülle: ${Math.ceil(unit.hull)} / ${unit.maxHull}`, x + 12, y + 86);
+  let lineY=106;ctx.fillText(`Gesamt-DPS: ${totalDps(unit).toFixed(1)}`,x+12,y+lineY);lineY+=20;ctx.fillText(`Ausbaustufe: ${unit.upgradeLevel}`,x+12,y+lineY);lineY+=20;if (unit.maxShield > 0) {ctx.fillText(`Schild: ${Math.ceil(unit.shield)} / ${Math.ceil(unit.maxShield)}`, x + 12, y + lineY);lineY+=20}if(unit.externalShieldLevel){ctx.fillText(`Planetenschild: Stufe ${unit.externalShieldLevel}`,x+12,y+lineY);lineY+=20}
   for(const mount of unit.mounts){ctx.fillStyle=mount.visual==='meson'?'#d294ff':'#8eeaff';ctx.fillText(`${mount.name}: ${mount.range} px`,x+12,y+lineY);lineY+=20}ctx.restore();
 }
+
+function drawPlanetTooltip(ctx:CanvasRenderingContext2D,world:World,pointer:Vec){const planet=world.planet,width=300,height=146,x=Math.min(1600-width-12,pointer.x+22),y=Math.max(12,Math.min(1000-height-12,pointer.y+18)),used=world.units.filter(unit=>unit.team==='player'&&['station','projector','shield'].includes(unit.kind)).length,cost=planet.upgradeLevel>=5?0:25000*planet.upgradeLevel;ctx.save();ctx.fillStyle='#04111eee';ctx.strokeStyle='#56dff5';ctx.lineWidth=2;ctx.fillRect(x,y,width,height);ctx.strokeRect(x,y,width,height);ctx.fillStyle='#e8fbff';ctx.font='700 16px Segoe UI';ctx.fillText('Planet',x+12,y+23);ctx.font='13px Segoe UI';ctx.fillStyle='#a9cfda';ctx.fillText(`Hülle: ${Math.ceil(planet.hull)} / ${planet.maxHull}`,x+12,y+48);ctx.fillText('Gesamt-DPS: 0.0',x+12,y+68);ctx.fillText(`Ausbaustufe: ${planet.upgradeLevel} / 5`,x+12,y+88);ctx.fillText(`Bauplätze: ${used} / ${planet.buildLimit}`,x+12,y+108);ctx.fillText(cost?`Nächstes Upgrade: +5 · ${cost.toLocaleString('de-DE')} C`:'Maximale Ausbaustufe',x+12,y+128);ctx.restore()}
+
+function totalDps(unit:Unit):number{if(unit.kind==='shield')return 0;if(unit.mounts.length)return unit.mounts.reduce((sum,mount)=>sum+mount.damage/mount.cooldown,0);return unit.cooldown>0?unit.damage/unit.cooldown:0}
 
 function drawCommandPath(ctx: CanvasRenderingContext2D, unit: Unit) {
   ctx.save(); ctx.strokeStyle='#7df8ffaa';ctx.fillStyle='#7df8ff';ctx.lineWidth=2;ctx.setLineDash([7,6]);ctx.beginPath();ctx.moveTo(unit.x,unit.y);for(const point of unit.path)ctx.lineTo(point.x,point.y);ctx.stroke();ctx.setLineDash([]);const target=unit.path[unit.path.length-1];ctx.beginPath();ctx.arc(target.x,target.y,10,0,Math.PI*2);ctx.stroke();ctx.fillText(unit.order,target.x+14,target.y-10);ctx.restore();

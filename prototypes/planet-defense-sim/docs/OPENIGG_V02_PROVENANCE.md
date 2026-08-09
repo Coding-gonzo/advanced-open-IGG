@@ -7,3 +7,16 @@ Combat hull, shield percentages, ranges, delays and damage originate in `data/ge
 Wave mapping is game-specific: fighters → destroyers → flagships, with exact counts 15/10/2. OpenIGG has no Garthog technology named “Flagship”; the GarthogBattleship1–3 series is used. Tiers rise after each three-wave cycle and clamp at the highest available type.
 
 The planet's 50,000 hull and wave rewards are prototype balance values because OpenIGG does not model a planet as a normal space-war hull target. Imported sprites and WAV files retain their original repository paths and licensing context; their browser copies live in `public/assets/openigg-v02`.
+
+## Upgrade and planetary-shield prototype rules
+
+OpenIGG supplies `InversionShield` with 50 shield and 15,000 cost and
+`HyperShield` with 100 shield and 35,000 cost. Their 420/560 px coverage and
+1%/2% regeneration per second are user-approved prototype rules because OpenIGG
+does not define an equivalent orbital aura or regeneration mechanic.
+
+Station and projector complete upgrades have five levels. Each level adds 20%
+base hull, 10% base shield capacity, 10% base weapon range and 15% base weapon
+damage. Costs rise with the current level. Ships cannot be upgraded. Overlapping
+planetary shields never stack; the strongest source in range determines each
+unit's external shield maximum and regeneration.

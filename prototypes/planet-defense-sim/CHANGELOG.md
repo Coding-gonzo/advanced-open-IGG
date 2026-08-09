@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.3.0] - 2026-08-09
+
+### Hinzugefügt
+
+- Fünfstufige Gesamtupgrades für Geschütze und Kampfstationen.
+- Planetenschild mit zwei Stufen, eigener Schildkapazität und Regeneration.
+- Stärkste Schildquelle versorgt jedes verbündete Objekt in Reichweite separat.
+- Planetenupgrades mit fünf zusätzlichen festen Bauplätzen je Stufe.
+- Interaktive, gepinnte Infofenster mit Upgradepfeil, Stufen und Preis.
+- Gesamt-DPS in allen Entitätsinformationen.
+
+### Geändert
+
+- Stationen, Geschütze und Supportobjekte sind frei im 20-Pixel-Grid platzierbar.
+- Baumenü auf Kampf- und Supportstationen fokussiert.
+- Gegnerwellen werden vollständig außerhalb des Sichtbereichs vorgeladen und
+  anschließend gestaffelt in Kleingruppen aktiviert.
+- A* verwendet numerische Zellindizes, lokale Hindernismarkierung und Min-Heap.
+
+### Behoben
+
+- Planetenschild feuert nicht mehr und erhält seinen eigenen Schildpool.
+- Upgradebuttons funktionieren trotz Regeneration und beim Objektwechsel zuverlässig.
+- Spawn- und Pfadberechnungen verursachen deutlich weniger Frame-Unterbrechungen.
+
+### Bekannte Probleme
+
+- Upgrade- und Regenerationswerte benötigen späteres Balancing.
+- Kein Server, Multiplayer, Speicherstand, Fokusfeuer oder Formationsbefehl.
+- OpenIGG-Assetrechte benötigen vor externer Verteilung eine erneute Prüfung.
+
 ## [0.2.0] - 2026-08-09
 
 ### Hinzugefügt

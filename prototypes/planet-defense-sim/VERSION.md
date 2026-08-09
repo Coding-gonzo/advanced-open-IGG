@@ -1,22 +1,23 @@
 # Version
 
-- Version: v0.2.0-openigg-combat-grid
+- Version: v0.3.0-upgrades-planetary-shield
 - Status: geprüft und spielbar
 - Datum: 2026-08-09
 - Git-Commit: siehe unveränderlichen Git-Tag
-- Git-Tag: v0.2.0-openigg-combat-grid
+- Git-Tag: v0.3.0-upgrades-planetary-shield
 
 ## Funktionsumfang
 
-- 1600×1000-Kampffeld mit 80×50 OpenIGG-Zellen
-- kollisionsbewusstes A*-Pathfinding mit vollständigen Sprite-Kollisionsflächen
-- Menschen-Jäger 1–6, SpaceStation3 und MesonProjector
-- Garthog-Wellen aus 15 Jägern, 10 Zerstörern oder 2 Schlachtschiffen
-- kanonische OpenIGG-Hüllen-, Schild-, Waffen-, Kosten- und Effizienzwerte
-- originale Rotations-, Projektil-, Explosions- und Soundressourcen
-- getrennte Meson- und Ion-Waffenstände der SpaceStation3
-- Hoveranzeige für Befehl, Reichweiten, Hülle und Schild
-- Pause sowie Spielgeschwindigkeit 1×, 2× und 4×
+- freie, kollisionssichere Platzierung fester Objekte im 80×50-Kampfgrid
+- fünf Gesamtupgradestufen für Geschütze und Kampfstationen
+- Inversions- und Hyperschild mit objektlokalem Schild und Regeneration
+- stärkster Planetenschild in Reichweite versorgt Schiffe und Stationen
+- fünf Planetenstufen mit jeweils fünf weiteren Bauplätzen
+- passive Hoverinformationen und gepinnte, interaktive Upgradefenster
+- nomineller Gesamt-DPS für alle Entitäten
+- vorgeladene Garthog-Wellen mit gestaffeltem Einflug in Kleingruppen
+- numerisch optimiertes A* mit vollständigen Sprite-Kollisionsflächen
+- originale OpenIGG-Rotations-, Projektil-, Explosions- und Soundassets
 
 ## Startvoraussetzungen
 
@@ -45,8 +46,9 @@ Standalone-Web-Build:
 
 - Kein Server, Multiplayer oder persistenter Spielstand
 - Keine Bauzeiten, Forschung, Formationen oder Fokusfeuerbefehle
-- Der Planeten-Hüllenwert und Wellenbelohnungen sind Prototyp-Balancewerte
-- Die zwei autonomen Stationswaffen sind eine bestätigte Designergänzung und nicht die kanonische SpaceStation3-Ausrüstung
+- Spieler-Jäger und Kreuzer sind intern vorhanden, aber im Baumenü ausgeblendet
+- Upgrade-, Regenerations-, Planeten- und Belohnungswerte benötigen späteres Balancing
+- Die autonomen Stationswaffen und Planetenschild-Aura sind bestätigte Designergänzungen
 - OpenIGG-Assetrechte müssen vor externer Distribution erneut geprüft werden
 
 ## Speicherstände und Daten
@@ -54,14 +56,14 @@ Standalone-Web-Build:
 - Speicherformat: keines
 - Schema-Version: nicht zutreffend
 - Beispieldaten: fest definierter Startzustand
-- Kompatibilität mit vorherigen Versionen: kein persistenter Zustand; v0.1-Spielstände existieren nicht
+- Kompatibilität: kein persistenter Zustand; frühere Spielstände existieren nicht
 
 Der Release-Tag ist die maßgebliche unveränderliche Referenz. Archivname und
 SHA-256 werden zusätzlich im ChatWiki festgehalten.
 
 ## Lokales Release-Artefakt
 
-- Datei: `planet-defense-sim-v0.2.0-openigg-combat-grid-web.zip`
-- SHA-256: `B8E9FACD40C48C30CED39C02BD0E54B9CDE0F98A21BDF72F7B6CDED1E53F19CE`
+- Datei: `planet-defense-sim-v0.3.0-upgrades-planetary-shield-web.zip`
+- SHA-256: `93189E6C663D3A3D00D8077CA94AEE7647EA7CAC721326894B8CA04C5F33D76D`
 - Ablage: außerhalb des Repositorys unter `game-workspace/releases/`
-- Starttest: HTTP 200 für `index.html`, gebündeltes JavaScript und OpenIGG-Testasset
+- Starttest: HTTP 200 für `index.html`, gebündeltes JavaScript und Schildasset

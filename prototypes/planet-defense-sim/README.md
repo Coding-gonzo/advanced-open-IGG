@@ -4,7 +4,7 @@ Browser-based combat laboratory for the [[Weltraumspiel]]: a tower-defense-like
 planetary battle using curated OpenIGG assets and simplified OpenIGG movement and
 combat concepts.
 
-## Current vertical slice — v0.2.0
+## Current vertical slice — v0.3.0
 
 - fixed logical battlefield: `1600 x 1000` pixels;
 - player planet and construction zone on the left;
@@ -43,4 +43,4 @@ review before publication; see `docs/OPENIGG_REUSE.md`.
 Playable milestones follow `AGENT_VERSIONIERUNG_SPIELENTWICKLUNG.md` from the
 ChatWiki workspace. The first proposed milestone is `v0.1.0-prototype`; its
 scope and reproducibility records are in `VERSION.md` and `CHANGELOG.md`. The
-current milestone is `v0.2.0-openigg-combat-grid`.
+current milestone is `v0.3.0-upgrades-planetary-shield`.
